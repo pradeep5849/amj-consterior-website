@@ -10,7 +10,7 @@ export const basePages: PublicPage[] = [
 export function structuredData(page: PublicPage) {
   return {'@context':'https://schema.org','@graph':[
     {'@type':'WebSite','@id':siteOrigin+'/#website',url:siteOrigin+'/',name:'AMJ Consterior',inLanguage:'en'},
-    {'@type':'LocalBusiness','@id':siteOrigin+'/#business',name:'AMJ Consterior',url:siteOrigin+'/',telephone:'+91-9611278818',areaServed:[{'@type':'City',name:'Hassan'},{'@type':'Place',name:'Alur, Karnataka'}]},
+    {'@type':'LocalBusiness','@id':siteOrigin+'/#business',name:'AMJ Consterior',url:siteOrigin+'/',telephone:'+91-9611278818',email:'amjconsterior@gmail.com',address:{'@type':'PostalAddress',streetAddress:'1st & 2nd Floor, Annajigowda Complex, B. M Road',addressLocality:'Alur',addressRegion:'Karnataka',postalCode:'573213',addressCountry:'IN'},areaServed:[{'@type':'City',name:'Hassan'},{'@type':'Place',name:'Alur, Karnataka'}]},
     {'@type':'WebPage',url:siteOrigin+page.slug,name:page.title+' | AMJ Consterior',description:page.description,isPartOf:{'@id':siteOrigin+'/#website'},about:{'@id':siteOrigin+'/#business'}},
   ]};
 }

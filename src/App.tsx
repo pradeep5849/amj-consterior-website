@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrowserRouter, StaticRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { InspirationImage } from "./InspirationImage";
 import { SiteMetadata } from "./SiteMetadata";
 import { PrivacyPage } from "./PrivacyPage";
 import { basePages, type PublicPage } from "./seo";
@@ -18,26 +19,10 @@ import {
   X,
 } from "lucide-react";
 
-const GOOGLE_SHEET_WEBHOOK_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
-const LEAD_EMAIL_ENDPOINT = "PASTE_YOUR_FORM_ENDPOINT_HERE";
 const SALES_EMAIL = "amjconsterior@gmail.com";
 const WEB3FORMS_ACCESS_KEY = "a6868009-6d40-4893-be9b-a59b32478d98";
 const WHATSAPP_NUMBER = "919611278818";
 const WHATSAPP_DEFAULT_MESSAGE = "Hello AMJ Consterior, I want to know more about your interior services.";
-
-function WhatsAppAction({ message = WHATSAPP_DEFAULT_MESSAGE, className = "", children = "WhatsApp Us" }: { message?: string; className?: string; children?: React.ReactNode }) {
-  return (
-    <a
-      href={getWhatsAppLink(message)}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Open WhatsApp chat with AMJ Consterior"
-      className={`inline-flex items-center justify-center cursor-pointer ${className}`.trim()}
-    >
-      {children}
-    </a>
-  );
-}
 
 const IMAGE_BASE = "/photos";
 
@@ -266,44 +251,9 @@ const imageLibrary = {
   },
 };
 
-function SmartImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  const [activeSrc, setActiveSrc] = useState(src);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setActiveSrc(src);
-    setFailed(false);
-  }, [src]);
-
-  if (!activeSrc || failed) {
-    return (
-      <div className={`${className || ""} flex items-center justify-center bg-gradient-to-br from-stone-200 via-stone-100 to-white text-center text-sm font-semibold text-neutral-500`}>
-        <div className="px-4">
-          <div className="mx-auto mb-2 h-10 w-10 rounded-full bg-neutral-900/8" />
-          <div>{alt}</div>
-          <div className="mt-1 text-xs font-medium text-neutral-400">Image placeholder</div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={activeSrc}
-      alt={alt}
-      className={className}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => {
-        const fallback = getImageFallback(activeSrc);
-        if (fallback && fallback !== activeSrc) {
-          setActiveSrc(fallback);
-          return;
-        }
-        setFailed(true);
-      }}
-    />
-  );
+function SmartImage({ src, alt, className, eager = false }: { src: string; alt: string; className?: string; eager?: boolean }) {
+  const resolved = getImageFallback(src) || src;
+  return <InspirationImage key={resolved} src={resolved} alt={alt} className={className} eager={eager} />;
 }
 
 function cleanPhone(value: string) {
@@ -318,24 +268,6 @@ function hasValidPhone(value: string) {
 }
 
 async function submitLeadToDestinations(payload: Record<string, unknown>) {
-  const results: string[] = [];
-
-  if (GOOGLE_SHEET_WEBHOOK_URL && !GOOGLE_SHEET_WEBHOOK_URL.includes("PASTE_YOUR")) {
-    const sheetResponse = await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!sheetResponse.ok) {
-      throw new Error("Failed to save lead to Google Sheets");
-    }
-
-    results.push("sheet");
-  }
-
   const emailPayload = {
     access_key: WEB3FORMS_ACCESS_KEY,
     subject: `New AMJ Lead • ${String(payload.source || "Website")}`,
@@ -351,16 +283,16 @@ async function submitLeadToDestinations(payload: Record<string, unknown>) {
       Accept: "application/json",
     },
     body: JSON.stringify(emailPayload),
+    signal: AbortSignal.timeout(15000),
   });
 
   const emailResult = await emailResponse.json();
 
-  if (!emailResponse.ok || emailResult?.success === false) {
+  if (!emailResponse.ok || emailResult?.success !== true) {
     throw new Error(emailResult?.message || "Failed to send lead email");
   }
 
-  results.push("email");
-  return { ok: true, mode: results.join("+") };
+  return { ok: true, mode: "email" };
 }
 
 function getWhatsAppLink(message: string = WHATSAPP_DEFAULT_MESSAGE) {
@@ -695,18 +627,14 @@ function MegaMenu({ title, items, openMenu, setOpenMenu }: { title: string; item
 
   return (
     <div ref={menuRef} className="relative" onMouseEnter={() => setOpenMenu(title)}>
-      <button
-        type="button"
-        onClick={() => setOpenMenu(isOpen ? null : title)}
-        className="flex items-center gap-1 py-2 text-sm font-medium"
-      >
-        {titleLink ? (
-          <Link to={titleLink} onClick={() => setOpenMenu(null)} className="hover:text-neutral-600">{title}</Link>
-        ) : (
-          <span>{title}</span>
-        )}
-        <ChevronDown className={`h-4 w-4 transition ${isOpen ? "rotate-180" : ""}`} />
-      </button>
+      <div className="flex items-center gap-1 py-2 text-sm font-medium">
+        {titleLink && <Link to={titleLink} onClick={() => setOpenMenu(null)} className="hover:text-neutral-600">{title}</Link>}
+        <button type="button" aria-expanded={isOpen} aria-controls={`menu-${toSlug(title).slice(1)}`} aria-label={`Toggle ${title} menu`}
+          onClick={() => setOpenMenu(isOpen ? null : title)} className="flex items-center gap-1">
+          {!titleLink && <span>{title}</span>}
+          <ChevronDown className={`h-4 w-4 transition ${isOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
 
       <div
         className={`absolute top-full z-50 mt-2 ${panelPosition} ${
@@ -735,7 +663,6 @@ function MegaMenu({ title, items, openMenu, setOpenMenu }: { title: string; item
 function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [openSection, setOpenSection] = useState<string | null>(null);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
-  const location = useLocation();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -765,12 +692,6 @@ function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
       document.removeEventListener("touchstart", handlePointerDown);
     };
   }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (isOpen) {
-      onClose();
-    }
-  }, [location.pathname, location.search, location.hash]);
 
   const sections = [
     { title: "Design Ideas", items: designIdeas },
@@ -829,20 +750,8 @@ function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
 }
 
 function Header() {
-  const [titleReady, setTitleReady] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
-  const location = useLocation();
-
-  useEffect(() => {
-    const timer = setTimeout(() => setTitleReady(true), 120);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setOpenDesktopMenu(null);
-  }, [location.pathname, location.search, location.hash]);
 
   return (
     <>
@@ -1014,7 +923,7 @@ function HomePage() {
   };
 
   const submitHomeLead = async () => {
-    if (!homeLeadForm.name || !homeLeadForm.phone || !homeLeadForm.city) {
+    if (!homeLeadForm.name.trim() || !homeLeadForm.phone || !homeLeadForm.city.trim()) {
       setHomeLeadError("Please fill Name, Phone and City.");
       setHomeLeadStatus("error");
       return;
@@ -1052,9 +961,9 @@ function HomePage() {
     <>
       <section className="relative overflow-hidden py-14 text-white sm:py-20 md:py-24">
         <div className="absolute inset-0">
-          {heroSlides.map((image, index) => (
-            <div key={image} className={`absolute inset-0 transition-opacity duration-1000 ${index === activeSlide ? "opacity-100" : "opacity-0"}`}>
-              <SmartImage src={image} alt={`Interior slide ${index + 1}`} className="h-full w-full object-cover" />
+          {heroSlides.slice(activeSlide, activeSlide + 1).map((image) => (
+            <div key={image} className="absolute inset-0">
+              <SmartImage src={image} eager alt={`Interior slide ${activeSlide + 1}`} className="h-full w-full object-cover" />
             </div>
           ))}
           <div className="absolute inset-0 bg-black/45" />
@@ -1336,10 +1245,10 @@ function HomePage() {
               <div className="text-sm font-semibold uppercase tracking-[0.2em] text-neutral-500">Get estimate</div>
               <h3 className="mt-2 text-2xl font-bold">Talk to our design experts</h3>
               <div className="mt-5 grid gap-4">
-                <input value={homeLeadForm.name} onChange={(e) => updateHomeLeadForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" placeholder="Full Name *" />
-                <input value={homeLeadForm.phone} onChange={(e) => updateHomeLeadForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" placeholder="Phone Number *" />
-                <input value={homeLeadForm.city} onChange={(e) => updateHomeLeadForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" placeholder="City *" />
-                <textarea value={homeLeadForm.requirement} onChange={(e) => updateHomeLeadForm("requirement", e.target.value)} className="min-h-[110px] rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:text-base" placeholder="Tell us what you need" />
+                <input value={homeLeadForm.name} onChange={(e) => updateHomeLeadForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" aria-label="Full Name" placeholder="Full Name *" />
+                <input value={homeLeadForm.phone} onChange={(e) => updateHomeLeadForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" aria-label="Phone Number" placeholder="Phone Number *" />
+                <input value={homeLeadForm.city} onChange={(e) => updateHomeLeadForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 outline-none" aria-label="City" placeholder="City *" />
+                <textarea value={homeLeadForm.requirement} onChange={(e) => updateHomeLeadForm("requirement", e.target.value)} className="min-h-[110px] rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:text-base" aria-label="Tell us what you need" placeholder="Tell us what you need" />
                 <button type="button" onClick={submitHomeLead} disabled={homeLeadStatus === "saving"} className="rounded-2xl bg-neutral-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:text-base">{homeLeadStatus === "saving" ? "Saving..." : "Get Free Quote"}</button>
                 {homeLeadStatus === "done" && <div className="text-sm font-medium text-emerald-600">Lead saved successfully.</div>}
                 {homeLeadError && <div className="text-sm font-medium text-rose-600">{homeLeadError}</div>}
@@ -1468,18 +1377,23 @@ function QuoteLeadPage() {
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [submittedQuote, setSubmittedQuote] = useState<Record<string, unknown> | null>(null);
-  const [quoteForm, setQuoteForm] = useState({ name: "", email: "", phone: "", city: "", requirement: "", whatsappUpdates: true });
+  const [quoteForm, setQuoteForm] = useState({ name: "", email: "", phone: "", city: "", requirement: "", whatsappUpdates: false });
 
   const updateQuoteForm = (key: string, value: string | boolean) => setQuoteForm((prev) => ({ ...prev, [key]: key === "phone" && typeof value === "string" ? cleanPhone(value) : value }));
 
   const submitGeneralQuote = async () => {
-    if (!quoteForm.name || !quoteForm.phone || !quoteForm.city) {
+    if (isSubmittingQuote) return;
+    if (!quoteForm.name.trim() || !quoteForm.phone || !quoteForm.city.trim()) {
       setQuoteError("Please fill all required fields (Name, Phone, City)");
       return;
     }
 
     if (!hasValidPhone(quoteForm.phone)) {
       setQuoteError("Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9");
+      return;
+    }
+    if (quoteForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quoteForm.email.trim())) {
+      setQuoteError("Please enter a valid email address or leave it blank.");
       return;
     }
     setIsSubmittingQuote(true);
@@ -1494,7 +1408,7 @@ function QuoteLeadPage() {
       };
       await submitLeadToDestinations(payload);
       setSubmittedQuote(payload);
-      setQuoteForm({ name: "", email: "", phone: "", city: "", requirement: "", whatsappUpdates: true });
+      setQuoteForm({ name: "", email: "", phone: "", city: "", requirement: "", whatsappUpdates: false });
       setQuoteStage("result");
     } catch {
       setQuoteError("Could not save details. Please try again.");
@@ -1518,7 +1432,7 @@ function QuoteLeadPage() {
               <div className="px-8 py-10 md:px-12">
                 <div className="mx-auto max-w-xl space-y-5">
                   <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Name" placeholder="Name *" />
-                  <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Email ID" placeholder="Email ID" />
+                  <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" type="email" aria-label="Email ID" placeholder="Email ID" />
                   <div className="flex items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-4">
                     <span className="text-xl">🇮🇳</span>
                     <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" aria-label="WhatsApp number" placeholder="WhatsApp number *" />
@@ -1596,10 +1510,12 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
   const [selectedPackage, setSelectedPackage] = useState("Premium (₹₹₹)");
   const [quoteStage, setQuoteStage] = useState<"form" | "result">("form");
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
-  const [quoteError, setQuoteError] = useState("");
+  const [quoteIssue, setQuoteIssue] = useState<{step:string; message:string} | null>(null);
+  const quoteError = quoteIssue?.step === calculatorStep ? quoteIssue.message : "";
+  const setQuoteError = (message: string) => setQuoteIssue({step:calculatorStep,message});
   const [submittedQuote, setSubmittedQuote] = useState<Record<string, unknown> | null>(null);
   const [roomCounts, setRoomCounts] = useState({ "Living Room": 1, Kitchen: 1, Bedroom: 1, Bathroom: 1, Dining: 1, Wardrobe: 1 });
-  const [quoteForm, setQuoteForm] = useState({ name: "", email: "", phone: "", city: "", whatsappUpdates: true });
+  const [quoteForm, setQuoteForm] = useState({ name: "", email: "", phone: "", city: "", whatsappUpdates: false });
   const [calculatorValues, setCalculatorValues] = useState({
     kitchenShape: "L-shaped",
     kitchenA: 8,
@@ -1620,7 +1536,6 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
   useEffect(() => {
     if (isCalculatorPage) {
       window.scrollTo({ top: 0, behavior: "smooth" });
-      setQuoteError("");
     }
   }, [calculatorStep, isCalculatorPage]);
 
@@ -1666,7 +1581,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
     },
   };
 
-  const estimatedBaseBudget = useMemo(() => {
+  const estimatedBaseBudget = (() => {
     let total = 0;
 
     Object.keys(roomCounts).forEach((room) => {
@@ -1676,7 +1591,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
     });
 
     return total;
-  }, [roomCounts, selectedPackage]);
+  })();
 
   const packageMultiplierMap: Record<string, number> = { "Essentials (₹₹)": 1, "Premium (₹₹₹)": 1.28, "Luxe (₹₹₹₹)": 1.65 };
   const estimatedFinalBudget = Math.round(estimatedBaseBudget * (packageMultiplierMap[selectedPackage] || 1));
@@ -1719,7 +1634,8 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
   const wardrobeEstimatedBudgetMax = Math.round(wardrobeEstimatedFinalBudget * 1.12);
 
   const submitCalculatorQuote = async () => {
-    if (!quoteForm.name || !quoteForm.phone || !quoteForm.city) {
+    if (isSubmittingQuote) return;
+    if (!quoteForm.name.trim() || !quoteForm.phone || !quoteForm.city.trim()) {
       setQuoteError("Please fill all required fields (Name, Phone, City)");
       return;
     }
@@ -1729,6 +1645,10 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
       return;
     }
 
+    if (quoteForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quoteForm.email.trim())) {
+      setQuoteError("Please enter a valid email address or leave it blank.");
+      return;
+    }
     setIsSubmittingQuote(true);
     setQuoteError("");
     try {
@@ -1755,7 +1675,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
       };
       await submitLeadToDestinations(payload);
       setSubmittedQuote(payload);
-      setQuoteForm({ name: "", email: "", phone: "", city: "", whatsappUpdates: true });
+      setQuoteForm({ name: "", email: "", phone: "", city: "", whatsappUpdates: false });
       setQuoteStage("result");
     } catch {
       setQuoteError("Could not save details. Please try again.");
@@ -1765,7 +1685,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
   };
 
   const submitFranchiseLead = async () => {
-    if (!franchiseForm.name || !franchiseForm.phone || !franchiseForm.city) {
+    if (!franchiseForm.name.trim() || !franchiseForm.phone || !franchiseForm.city.trim()) {
       setFranchiseError("Please fill Name, Phone and City.");
       setFranchiseStatus("error");
       return;
@@ -1801,7 +1721,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
   };
 
   const submitContactLead = async () => {
-    if (!contactForm.name || !contactForm.phone || !contactForm.city) {
+    if (!contactForm.name.trim() || !contactForm.phone || !contactForm.city.trim()) {
       setContactError("Please fill Name, Phone and City.");
       setContactStatus("error");
       return;
@@ -1840,7 +1760,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
       <div className="px-5 py-8 sm:px-8 md:px-12">
         <div className="mx-auto max-w-xl space-y-5">
           <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Name" placeholder="Name *" />
-          <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Email ID" placeholder="Email ID" />
+          <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" type="email" aria-label="Email ID" placeholder="Email ID" />
           <div className="flex items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-4">
             <span className="text-xl">🇮🇳</span>
             <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" aria-label="WhatsApp number" placeholder="WhatsApp number *" />
@@ -2541,10 +2461,10 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
               </div>
 
               <div className="grid gap-4">
-                <input value={contactForm.name} onChange={(e) => updateContactForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Full Name *" />
-                <input value={contactForm.phone} onChange={(e) => updateContactForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Mobile Number *" />
-                <input value={contactForm.city} onChange={(e) => updateContactForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="City / Area *" />
-                <select value={contactForm.service} onChange={(e) => updateContactForm("service", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base">
+                <input value={contactForm.name} onChange={(e) => updateContactForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Full Name" placeholder="Full Name *" />
+                <input value={contactForm.phone} onChange={(e) => updateContactForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Mobile Number" placeholder="Mobile Number *" />
+                <input value={contactForm.city} onChange={(e) => updateContactForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="City / Area" placeholder="City / Area *" />
+                <select aria-label="Service" value={contactForm.service} onChange={(e) => updateContactForm("service", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base">
                   <option value="">Choose Service</option>
                   <option>Home Interior</option>
                   <option>Renovation</option>
@@ -2553,7 +2473,7 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
                   <option>Commercial Interior</option>
                   <option>Construction</option>
                 </select>
-                <textarea value={contactForm.requirement} onChange={(e) => updateContactForm("requirement", e.target.value)} className="min-h-[130px] rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Tell us your requirement"></textarea>
+                <textarea value={contactForm.requirement} onChange={(e) => updateContactForm("requirement", e.target.value)} className="min-h-[130px] rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Tell us your requirement" placeholder="Tell us your requirement"></textarea>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button type="button" onClick={submitContactLead} disabled={contactStatus === "saving"} className="rounded-2xl bg-neutral-900 px-6 py-4 font-semibold text-white disabled:opacity-60">{contactStatus === "saving" ? "Sending..." : "Send Enquiry"}</button>
                   
@@ -2887,12 +2807,12 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
                 </div>
 
                 <div className="grid gap-4">
-                  <input value={franchiseForm.name} onChange={(e) => updateFranchiseForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Full Name *" />
-                  <input value={franchiseForm.phone} onChange={(e) => updateFranchiseForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Mobile Number *" />
-                  <input value={franchiseForm.city} onChange={(e) => updateFranchiseForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Preferred City *" />
-                  <input value={franchiseForm.investment} onChange={(e) => updateFranchiseForm("investment", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Expected Investment Range" />
-                  <input value={franchiseForm.experience} onChange={(e) => updateFranchiseForm("experience", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" placeholder="Business / Industry Experience" />
-                  <textarea value={franchiseForm.message} onChange={(e) => updateFranchiseForm("message", e.target.value)} className="min-h-[130px] rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Tell us about your interest, location, or business plan" />
+                  <input value={franchiseForm.name} onChange={(e) => updateFranchiseForm("name", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Full Name" placeholder="Full Name *" />
+                  <input value={franchiseForm.phone} onChange={(e) => updateFranchiseForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Mobile Number" placeholder="Mobile Number *" />
+                  <input value={franchiseForm.city} onChange={(e) => updateFranchiseForm("city", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Preferred City" placeholder="Preferred City *" />
+                  <input value={franchiseForm.investment} onChange={(e) => updateFranchiseForm("investment", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Expected Investment Range" placeholder="Expected Investment Range" />
+                  <input value={franchiseForm.experience} onChange={(e) => updateFranchiseForm("experience", e.target.value)} className="rounded-2xl border border-neutral-300 px-4 py-3 text-sm outline-none sm:px-5 sm:py-4 sm:text-base" aria-label="Business / Industry Experience" placeholder="Business / Industry Experience" />
+                  <textarea value={franchiseForm.message} onChange={(e) => updateFranchiseForm("message", e.target.value)} className="min-h-[130px] rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Tell us about your interest, location, or business plan" placeholder="Tell us about your interest, location, or business plan" />
                   <button type="button" onClick={submitFranchiseLead} disabled={franchiseStatus === "saving"} className="rounded-2xl bg-neutral-900 px-6 py-4 font-semibold text-white disabled:opacity-60">{franchiseStatus === "saving" ? "Submitting..." : "Submit Franchise Enquiry"}</button>
                   {franchiseStatus === "done" && <div className="text-sm font-medium text-emerald-600">Franchise enquiry submitted successfully.</div>}
                   {franchiseError && <div className="text-sm font-medium text-rose-600">{franchiseError}</div>}
@@ -2963,7 +2883,7 @@ function CalculatorShell({ children, step, label, titleText }: { children: React
   );
 }
 
-function PackageStep({ title, step, packages, selectedPackage, setSelectedPackage, backLink, nextLink }: { title: string; step: string; packages: Array<{ name: string; desc: string; points: string[]; image: string }>; selectedPackage: string; setSelectedPackage: (value: string) => void; backLink: string; nextLink: string }) {
+function PackageStep({ step, packages, selectedPackage, setSelectedPackage, backLink, nextLink }: { title: string; step: string; packages: Array<{ name: string; desc: string; points: string[]; image: string }>; selectedPackage: string; setSelectedPackage: (value: string) => void; backLink: string; nextLink: string }) {
   return (
     <CalculatorShell step={step} label="Package" titleText="Pick your package">
       <div className="grid gap-4 p-0 md:grid-cols-3">
@@ -2986,7 +2906,7 @@ function PackageStep({ title, step, packages, selectedPackage, setSelectedPackag
   );
 }
 
-function QuoteStepShell({ children, titleTextForm, titleTextResult, step }: { children: React.ReactNode; titleTextForm: string; titleTextResult: string; step: string }) {
+function QuoteStepShell({ children }: { children: React.ReactNode; titleTextForm: string; titleTextResult: string; step: string }) {
   return (
     <div className="min-h-[90vh] bg-stone-100 py-10 sm:py-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -3363,13 +3283,14 @@ function NotFoundPage() {
 
 
 
-export default function InteriorDesignWebsite({ url }: { url?: string }) {
-  const content = (
+function SiteContent() {
+  const location = useLocation();
+  return (
     <>
       <SiteMetadata pages={getPublicPages()} />
       <ScrollManager />
       <div className="min-h-screen bg-stone-50 text-neutral-900">
-        <Header />
+        <Header key={location.pathname + location.search + location.hash} />
         <FloatingWhatsApp />
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -3385,6 +3306,9 @@ export default function InteriorDesignWebsite({ url }: { url?: string }) {
       </div>
     </>
   );
-  return url ? <StaticRouter location={url}>{content}</StaticRouter> : <BrowserRouter>{content}</BrowserRouter>;
+}
+
+export default function InteriorDesignWebsite({ url }: { url?: string }) {
+  return url ? <StaticRouter location={url}><SiteContent /></StaticRouter> : <BrowserRouter><SiteContent /></BrowserRouter>;
 }
 

@@ -36,3 +36,12 @@ test('metadata escapes markup and JSON-LD cannot terminate its script',()=>{
   assert(!html.includes('</script><script>alert'));
   assert(html.includes('\\u003c/script>'));
 });
+
+test('stock images are responsive, labeled, and do not request missing local photos',async()=>{
+  const home=await fs.readFile('dist/index.html','utf8');
+  assert(home.includes('Design inspiration'));
+  assert(!/<img[^>]+src="\/photos\//.test(home));
+  assert.match(home,/<img[^>]+srcSet=/i);
+  assert(home.includes('fetchPriority="high"'));
+  assert(home.includes('loading="eager"'));
+});
