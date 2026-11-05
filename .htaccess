@@ -1,0 +1,85 @@
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+<FilesMatch "-[A-Za-z0-9_-]+\.(js|css)$">
+Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+<FilesMatch "\.(html|txt|xml)$">
+Header set Cache-Control "public, max-age=0, must-revalidate"
+</FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json application/xml image/svg+xml
+</IfModule>
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^design-ideas/?$ _prerender/design-ideas.html [L]
+RewriteRule ^knowledge-center/?$ _prerender/knowledge-center.html [L]
+RewriteRule ^get-quote/?$ _prerender/get-quote.html [L]
+RewriteRule ^privacy-policy/?$ _prerender/privacy-policy.html [L]
+RewriteRule ^modular-kitchen-designs/?$ _prerender/modular-kitchen-designs.html [L]
+RewriteRule ^wardrobe-designs/?$ _prerender/wardrobe-designs.html [L]
+RewriteRule ^bathroom-designs/?$ _prerender/bathroom-designs.html [L]
+RewriteRule ^master-bedroom-designs/?$ _prerender/master-bedroom-designs.html [L]
+RewriteRule ^living-room-designs/?$ _prerender/living-room-designs.html [L]
+RewriteRule ^pooja-room-designs/?$ _prerender/pooja-room-designs.html [L]
+RewriteRule ^tv-unit-designs/?$ _prerender/tv-unit-designs.html [L]
+RewriteRule ^false-ceiling-designs/?$ _prerender/false-ceiling-designs.html [L]
+RewriteRule ^kids-bedroom-designs/?$ _prerender/kids-bedroom-designs.html [L]
+RewriteRule ^balcony-designs/?$ _prerender/balcony-designs.html [L]
+RewriteRule ^dining-room-designs/?$ _prerender/dining-room-designs.html [L]
+RewriteRule ^foyer-designs/?$ _prerender/foyer-designs.html [L]
+RewriteRule ^home-office-designs/?$ _prerender/home-office-designs.html [L]
+RewriteRule ^guest-bedroom-designs/?$ _prerender/guest-bedroom-designs.html [L]
+RewriteRule ^window-designs/?$ _prerender/window-designs.html [L]
+RewriteRule ^flooring-designs/?$ _prerender/flooring-designs.html [L]
+RewriteRule ^wall-decor-designs/?$ _prerender/wall-decor-designs.html [L]
+RewriteRule ^wall-paint-designs/?$ _prerender/wall-paint-designs.html [L]
+RewriteRule ^home-wallpaper-designs/?$ _prerender/home-wallpaper-designs.html [L]
+RewriteRule ^tile-designs/?$ _prerender/tile-designs.html [L]
+RewriteRule ^study-room-designs/?$ _prerender/study-room-designs.html [L]
+RewriteRule ^kitchen-sinks/?$ _prerender/kitchen-sinks.html [L]
+RewriteRule ^space-saving-designs/?$ _prerender/space-saving-designs.html [L]
+RewriteRule ^door-designs/?$ _prerender/door-designs.html [L]
+RewriteRule ^staircase-designs/?$ _prerender/staircase-designs.html [L]
+RewriteRule ^crockery-unit-designs/?$ _prerender/crockery-unit-designs.html [L]
+RewriteRule ^home-bar-designs/?$ _prerender/home-bar-designs.html [L]
+RewriteRule ^ceiling-design/?$ _prerender/ceiling-design.html [L]
+RewriteRule ^furniture-ideas/?$ _prerender/furniture-ideas.html [L]
+RewriteRule ^home-decor/?$ _prerender/home-decor.html [L]
+RewriteRule ^lighting-ideas/?$ _prerender/lighting-ideas.html [L]
+RewriteRule ^wall-design-ideas/?$ _prerender/wall-design-ideas.html [L]
+RewriteRule ^expert-advice/?$ _prerender/expert-advice.html [L]
+RewriteRule ^interior-advice/?$ _prerender/interior-advice.html [L]
+RewriteRule ^vastu-tips/?$ _prerender/vastu-tips.html [L]
+RewriteRule ^home-organisation/?$ _prerender/home-organisation.html [L]
+RewriteRule ^materials-guide/?$ _prerender/materials-guide.html [L]
+RewriteRule ^home-renovation-ideas/?$ _prerender/home-renovation-ideas.html [L]
+RewriteRule ^commercial-interiors/?$ _prerender/commercial-interiors.html [L]
+RewriteRule ^room-ideas/?$ _prerender/room-ideas.html [L]
+RewriteRule ^decor-and-inspiration/?$ _prerender/decor-and-inspiration.html [L]
+RewriteRule ^construction/?$ _prerender/construction.html [L]
+RewriteRule ^interior-work/?$ _prerender/interior-work.html [L]
+RewriteRule ^modular-kitchen-packages/?$ _prerender/modular-kitchen-packages.html [L]
+RewriteRule ^wardrobe-packages/?$ _prerender/wardrobe-packages.html [L]
+RewriteRule ^full-home-interiors/?$ _prerender/full-home-interiors.html [L]
+RewriteRule ^renovation-services/?$ _prerender/renovation-services.html [L]
+RewriteRule ^custom-furniture/?$ _prerender/custom-furniture.html [L]
+RewriteRule ^home-interior-price-calculator/?$ _prerender/home-interior-price-calculator.html [L]
+RewriteRule ^kitchen-price-calculator/?$ _prerender/kitchen-price-calculator.html [L]
+RewriteRule ^wardrobe-price-calculator/?$ _prerender/wardrobe-price-calculator.html [L]
+RewriteRule ^refer-a-friend/?$ _prerender/refer-a-friend.html [L]
+RewriteRule ^careers/?$ _prerender/careers.html [L]
+RewriteRule ^about-us/?$ _prerender/about-us.html [L]
+RewriteRule ^contact-us/?$ _prerender/contact-us.html [L]
+RewriteRule ^own-a-franchise/?$ _prerender/own-a-franchise.html [L]
+RewriteRule ^ - [R=404,L]
+</IfModule>
