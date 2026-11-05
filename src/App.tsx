@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, StaticRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { SiteMetadata } from "./SiteMetadata";
+import { PrivacyPage } from "./PrivacyPage";
+import { basePages, type PublicPage } from "./seo";
 import {
   ArrowRight,
   BadgeCheck,
@@ -630,6 +633,12 @@ const allPages = pageGroups.flatMap((group) =>
   })),
 );
 
+// Shared with the static build so crawler files track the actual routes.
+// eslint-disable-next-line react-refresh/only-export-components
+export function getPublicPages(): PublicPage[] {
+  return [...basePages, ...allPages.map(page => ({ slug: page.slug, title: page.title, description: `${page.title}: ${page.intro}` }))];
+}
+
 function ScrollManager() {
   const location = useLocation();
 
@@ -875,9 +884,9 @@ function Header() {
     </Link>
 
     <div className="min-w-0 flex-1 text-center px-1">
-      <h1 className="bg-[linear-gradient(180deg,#fff7cc_0%,#f7d978_22%,#d7a93b_42%,#fff1ad_55%,#b98718_72%,#fff6cf_100%)] bg-clip-text text-[clamp(13px,4.4vw,52px)] font-black uppercase text-transparent tracking-[0.02em] drop-shadow-[0_6px_20px_rgba(255,214,102,0.25)] sm:tracking-[0.12em] whitespace-nowrap leading-tight">
+      <div className="bg-[linear-gradient(180deg,#fff7cc_0%,#f7d978_22%,#d7a93b_42%,#fff1ad_55%,#b98718_72%,#fff6cf_100%)] bg-clip-text text-[clamp(13px,4.4vw,52px)] font-black uppercase text-transparent tracking-[0.02em] drop-shadow-[0_6px_20px_rgba(255,214,102,0.25)] sm:tracking-[0.12em] whitespace-nowrap leading-tight">
         AMJ CONSTERIOR
-      </h1>
+      </div>
       <p className="mt-1 hidden text-[10px] tracking-[0.18em] text-white/80 sm:block sm:text-sm">
         INTERIOR CONSTRUCTION & RENOVATION
       </p>
@@ -1090,7 +1099,7 @@ function HomePage() {
             <div
               className="flex snap-x snap-mandatory gap-4 transition-transform duration-700 ease-out md:gap-6"
               style={{
-                transform: window.innerWidth < 768
+                transform: typeof window !== "undefined" && window.innerWidth < 768
                   ? "none"
                   : `translateX(-${popularDesignIndex * 338}px)`,
               }}
@@ -1446,6 +1455,7 @@ function HomePage() {
 
           <div className="mt-12 border-t border-white/10 pt-6 text-sm text-white/45 text-center">
             © {new Date().getFullYear()} AMJ Consterior. All rights reserved. Interior designers in Hassan • Home renovation in Alur • Modular kitchen and wardrobe experts in Karnataka.
+            <Link className="ml-3 underline" to="/privacy-policy">Privacy notice</Link>
           </div>
         </div>
       </footer>
@@ -1500,20 +1510,20 @@ function QuoteLeadPage() {
           <div className="border-b border-neutral-200 px-8 py-6 md:px-12">
             <div className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-700">Free Quote Request</div>
             <h1 className="mt-3 text-3xl font-bold text-neutral-900 md:text-5xl">{quoteStage === "form" ? "Tell us about your project" : "Your consultation request is ready"}</h1>
-            <p className="mt-3 max-w-2xl text-neutral-600">This uses the same lead form flow as the calculator quote step, and it can save every lead directly into Google Sheets.</p>
+            <p className="mt-3 max-w-2xl text-neutral-600">Tell us what you need. Our team will contact you to discuss your project and arrange a consultation.</p>
           </div>
 
           {quoteStage === "form" ? (
             <>
               <div className="px-8 py-10 md:px-12">
                 <div className="mx-auto max-w-xl space-y-5">
-                  <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Name *" />
-                  <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Email ID" />
+                  <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Name" placeholder="Name *" />
+                  <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Email ID" placeholder="Email ID" />
                   <div className="flex items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-4">
                     <span className="text-xl">🇮🇳</span>
-                    <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" placeholder="WhatsApp number *" />
+                    <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" aria-label="WhatsApp number" placeholder="WhatsApp number *" />
                   </div>
-                  <input list="lead-city-options" value={quoteForm.city} onChange={(e) => updateQuoteForm("city", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Enter your city *" />
+                  <input list="lead-city-options" value={quoteForm.city} onChange={(e) => updateQuoteForm("city", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Enter your city" placeholder="Enter your city *" />
                   <datalist id="lead-city-options">
                     <option value="Bengaluru" />
                     <option value="Hyderabad" />
@@ -1522,7 +1532,7 @@ function QuoteLeadPage() {
                     <option value="Pune" />
                     <option value="Mysuru" />
                   </datalist>
-                  <textarea value={quoteForm.requirement} onChange={(e) => updateQuoteForm("requirement", e.target.value)} className="min-h-[120px] w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Tell us what you need: interiors, construction, renovation, kitchen, wardrobe, etc." />
+                  <textarea value={quoteForm.requirement} onChange={(e) => updateQuoteForm("requirement", e.target.value)} className="min-h-[120px] w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Tell us what you need: interiors, construction, renovation, kitchen, wardrobe, etc." placeholder="Tell us what you need: interiors, construction, renovation, kitchen, wardrobe, etc." />
                   <label className="flex items-center gap-3 text-sm text-neutral-700">
                     <input type="checkbox" checked={quoteForm.whatsappUpdates} onChange={(e) => updateQuoteForm("whatsappUpdates", e.target.checked)} className="h-4 w-4 accent-rose-500" />
                     <span>Send me updates on WhatsApp</span>
@@ -1829,18 +1839,18 @@ function SubPage({ title, group, intro, color }: SubPageProps) {
     <>
       <div className="px-5 py-8 sm:px-8 md:px-12">
         <div className="mx-auto max-w-xl space-y-5">
-          <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Name *" />
-          <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Email ID" />
+          <input value={quoteForm.name} onChange={(e) => updateQuoteForm("name", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Name" placeholder="Name *" />
+          <input value={quoteForm.email} onChange={(e) => updateQuoteForm("email", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Email ID" placeholder="Email ID" />
           <div className="flex items-center gap-3 rounded-2xl border border-neutral-300 px-5 py-4">
             <span className="text-xl">🇮🇳</span>
-            <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" placeholder="WhatsApp number *" />
+            <input value={quoteForm.phone} onChange={(e) => updateQuoteForm("phone", e.target.value)} inputMode="numeric" maxLength={10} className="w-full outline-none" aria-label="WhatsApp number" placeholder="WhatsApp number *" />
           </div>
           <label className="flex items-center gap-3 text-sm text-neutral-700">
             <input type="checkbox" checked={quoteForm.whatsappUpdates} onChange={(e) => updateQuoteForm("whatsappUpdates", e.target.checked)} className="h-4 w-4 accent-rose-500" />
             <span>Send me updates on WhatsApp</span>
           </label>
           <div className="space-y-3">
-            <input list="city-options" value={quoteForm.city} onChange={(e) => updateQuoteForm("city", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" placeholder="Enter your city *" />
+            <input list="city-options" value={quoteForm.city} onChange={(e) => updateQuoteForm("city", e.target.value)} className="w-full rounded-2xl border border-neutral-300 px-5 py-4 outline-none" aria-label="Enter your city" placeholder="Enter your city *" />
             <datalist id="city-options">
               <option value="Bengaluru" />
               <option value="Hyderabad" />
@@ -3345,7 +3355,7 @@ function NotFoundPage() {
   return (
     <section className="mx-auto max-w-4xl px-6 py-24 text-center">
       <h1 className="text-4xl font-bold">Page not found</h1>
-      <p className="mt-4 text-neutral-600">This route can be used later for more custom page layouts.</p>
+      <p className="mt-4 text-neutral-600">The page you requested does not exist. Return home or contact us for help.</p>
       <Link to="/" className="mt-8 inline-block rounded-2xl bg-neutral-900 px-6 py-3 font-semibold text-white">Go to Home</Link>
     </section>
   );
@@ -3353,9 +3363,10 @@ function NotFoundPage() {
 
 
 
-export default function InteriorDesignWebsite() {
-  return (
-    <BrowserRouter>
+export default function InteriorDesignWebsite({ url }: { url?: string }) {
+  const content = (
+    <>
+      <SiteMetadata pages={getPublicPages()} />
       <ScrollManager />
       <div className="min-h-screen bg-stone-50 text-neutral-900">
         <Header />
@@ -3365,13 +3376,15 @@ export default function InteriorDesignWebsite() {
           <Route path="/design-ideas" element={<DesignIdeasHomePage />} />
           <Route path="/knowledge-center" element={<MagazineHomePage />} />
           <Route path="/get-quote" element={<QuoteLeadPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPage />} />
           {allPages.map((page) => (
             <Route key={page.slug} path={page.slug} element={<SubPage title={page.title} group={page.group} intro={page.intro} color={page.color} />} />
           ))}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
-    </BrowserRouter>
+    </>
   );
+  return url ? <StaticRouter location={url}>{content}</StaticRouter> : <BrowserRouter>{content}</BrowserRouter>;
 }
 

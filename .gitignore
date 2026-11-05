@@ -34,3 +34,5 @@ service-account*.json
 # Archives and deployment backups
 *.zip
 *.rar
+
+.prerender/
