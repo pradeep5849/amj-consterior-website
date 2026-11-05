@@ -7,7 +7,7 @@ export function documentHtml(template, page, body, origin, data) {
   const title=page.title+' | AMJ Consterior';
   const head=`<meta name="description" content="${escapeHtml(page.description)}"><meta name="robots" content="index, follow"><link rel="canonical" href="${escapeHtml(origin+page.slug)}"><meta property="og:type" content="website"><meta property="og:site_name" content="AMJ Consterior"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:url" content="${escapeHtml(origin+page.slug)}"><meta name="twitter:card" content="summary"><script type="application/ld+json" data-site-schema>${JSON.stringify(data).replace(/</g,'\\u003c')}</script>`;
   if(!template.includes('<div id="root"></div>')) throw new Error('Vite template mount element changed');
-  return template.replace(/<title>[^<]*<\/title>/,`<title>${escapeHtml(title)}</title>`).replace('</head>',head+'</head>').replace('<div id="root"></div>',()=>`<div id="root">${body}</div>`);
+  return template.replace(/<meta\s+name=["']description["'][^>]*>/gi,'').replace(/<title>[^<]*<\/title>/,`<title>${escapeHtml(title)}</title>`).replace('</head>',head+'</head>').replace('<div id="root"></div>',()=>`<div id="root">${body}</div>`);
 }
 export async function buildSite(out=path.resolve('dist')) {
   const {pages,render,siteOrigin,structuredData}=await import('../.prerender/entry-server.js');
