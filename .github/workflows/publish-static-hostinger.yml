@@ -1,0 +1,39 @@
+name: Publish static website to Hostinger
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hostinger-static-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Validate output
+        run: |
+          test -s dist/index.html
+          cmp public/googlea59f2a6e524f3ffe.html dist/googlea59f2a6e524f3ffe.html
+      - name: Publish compiled website
+        run: |
+          git fetch origin hostinger-dist
+          git worktree add --detach "$RUNNER_TEMP/hostinger-dist" origin/hostinger-dist
+          rsync -a --delete --exclude=.git dist/ "$RUNNER_TEMP/hostinger-dist/"
+          cd "$RUNNER_TEMP/hostinger-dist"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish validated static build"
+          git push origin HEAD:hostinger-dist
